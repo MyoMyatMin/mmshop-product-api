@@ -53,12 +53,12 @@ test:
     POSTGRES_USER: $POSTGRES_USERNAME
     POSTGRES_PASSWORD: $POSTGRES_PASSWORD
     POSTGRES_DB: shop-product-docker
-    DATABASE_URL: postgres://$POSTGRES_USERNAME:$POSTGRES_PASSWORD@postgres:5432/shop-product-docker
+    DATABASE_URL: postgres://$POSTGRES_USERNAME:$POSTGRES_PASSWORD@localhost:5432/shop-product-docker
   script:
     - npm config set cache ./.npm --global
     - npm ci
     - npx prisma generate
-    - npx prisma migrate deploy
+    - npm run db:migrate
     - npm test
     - npm run test:cov
   artifacts:
