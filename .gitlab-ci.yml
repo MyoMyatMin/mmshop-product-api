@@ -1,11 +1,11 @@
-
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "develop")'
-    
+
 stages:
   - build
   - lint
+  - test
 
 .npm_cache: &npm_cache
   key:
@@ -28,7 +28,6 @@ build:
     - npx prisma generate
     - npm run build
 
-
 lint:
   image: node:20
   stage: lint
@@ -37,5 +36,38 @@ lint:
   cache:
     <<: *npm_cache
   script:
-    - npm install
+    - npm config set cache ./.npm --global
+    - npm ci
     - npm run lint
+
+test:
+  image: node:20
+  stage: test
+  tags:
+    - ubuntu
+  cache:
+    <<: *npm_cache
+  services:
+    - postgres:17
+  variables:
+    POSTGRES_USER: $POSTGRES_USERNAME
+    POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+    POSTGRES_DB: shop-product-docker
+    DATABASE_URL: postgres://$POSTGRES_USERNAME:$POSTGRES_PASSWORD@postgres:5432/shop-product-docker
+  script:
+    - npm config set cache ./.npm --global
+    - npm ci
+    - npx prisma generate
+    - npx prisma migrate deploy
+    - npm test
+    - npm run test:cov
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+    paths:
+      - coverage/
+    expire_in: 1 week
+  dependencies:
+    - build
